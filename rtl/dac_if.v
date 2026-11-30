@@ -8,6 +8,18 @@ output reg [7:0] dac_d;
 output reg dac_csn, dac_wrn, dac_ab;
 output dac_ldacn;
 
+parameter FS = 65;   // 막대 10칸이 모두 켜지기 시작하는 DAC 값(보드에서 수위 25% = 약 65). 일찍 차면 줄이고, 덜 차면 늘린다(최대 240)
+
+// 막대는 절대값: 10칸 = 100%. 화면과 같은 %를 10% 단위로 올림해 켤 칸 수를 정한다
+//   0% -> 0칸, 1~10% -> 1칸, ..., 41~50% -> 5칸(0~4번), ..., 91~99% -> 10칸
+wire [12:0] px = val * 5'd25;
+wire [6:0] pct = px[12:6];            // 0~99, seg_fmt·lcd_fmt와 같은 식
+wire [3:0] bars = (pct > 90) ? 4'd10 : (pct > 80) ? 4'd9 : (pct > 70) ? 4'd8 : (pct > 60) ? 4'd7 :
+                  (pct > 50) ? 4'd6  : (pct > 40) ? 4'd5 : (pct > 30) ? 4'd4 : (pct > 20) ? 4'd3 :
+                  (pct > 10) ? 4'd2  : (pct > 0)  ? 4'd1 : 4'd0;
+// n칸이 켜지는 구간(FS*n/10 ~ FS*(n+1)/10)의 가운데 값: FS*(2n+1)/20, 1/20은 13/256으로 근사
+wire [31:0] code = (bars * 2 + 1) * FS * 13;
+
 assign dac_ldacn = 1'b0;
 
 reg [3:0] t10;     // 1 ms x 10
@@ -23,7 +35,7 @@ wire go = tick_1k && (t10 == 4'd9);
 always @(posedge clk or posedge rst) begin
  if (rst) begin ph <= 0; dac_d <= 0; dac_csn <= 1; dac_wrn <= 1; dac_ab <= 0; end
  else case (ph)
-  3'd0: if (go) begin ph <= 1; dac_d <= val; dac_ab <= ~dac_ab; end
+  3'd0: if (go) begin ph <= 1; dac_d <= (bars == 0) ? 8'd0 : code[15:8]; dac_ab <= ~dac_ab; end
   3'd1: begin ph <= 2; dac_csn <= 0; end
   3'd2: begin ph <= 3; dac_wrn <= 0; end
   3'd3: begin ph <= 4; dac_wrn <= 1; end
