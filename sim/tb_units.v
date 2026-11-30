@@ -76,7 +76,7 @@ always @(negedge le) if (!rst) begin
 end
 
 // ---------------- adc_if + AD7478 모델 (앞 0 네 개, 데이터 8, 뒤 0 네 개) ----------------
-reg [7:0] adc_val = 8'd200;
+reg [7:0] adc_val = 8'd147;
 wire cs, sck, turbid;
 wire [7:0] turb;
 wire [15:0] raw16;
@@ -147,12 +147,12 @@ always begin
  $display("        LCD |%s|", r1);
  check(r0 == l1 && r1 == l2, "DDRAM rows == buffer");
 
- $display("[adc_if] 모델 값 200 -> turb 200, 탁함");
+ $display("[adc_if] 모델 값 147(CdS 가림) -> turb 108, 탁함");
  #300000;
  $display("        raw16 = %h, turb = %0d", raw16, turb);
- check(turb == 200 && turbid == 1, "turb 200 > TH 128");
- adc_val = 40; #300000;
- check(turb == 40 && turbid == 0, "turb 40 -> clear");
+ check(turb == 108 && turbid == 1, "covered: ADC 147 -> turb 108 > TH 62");
+ adc_val = 8'd240; #300000;
+ check(turb == 15 && turbid == 0, "bright: ADC 240 -> turb 15, clear");
 
  if (err == 0) $display("UNITS PASS"); else $display("UNITS FAIL: %0d", err);
  $finish;

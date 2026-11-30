@@ -14,8 +14,8 @@ output reg [15:0] raw16;     // 마지막 프레임 원본(보드에서 데이�
 parameter NBIT     = 16;   // 한 프레임 SCLK 수
 parameter DATA_LSB = 5;    // 상승 엣지 k번째(1~16) 수집 비트가 sh[16-k]. AD7478의 D0는 11번째 -> sh[5]
 parameter USE_DOUT = 1;    // 1: SPI_DOUT에서 읽음, 0: SPI_DIN에서 읽음
-parameter INVERT   = 0;    // 1: 255 - 값 (가리면 값이 작아지는 배선일 때)
-parameter TH       = 128;  // turb > TH 이면 탁함
+parameter INVERT   = 1;    // 1: 255 - 값 (보드에서 CdS를 가리면 ADC 값이 작아짐: 밝을 때 약 240, 가리면 약 147)
+parameter TH       = 62;   // turb > TH 이면 탁함 (뒤집은 값: 밝을 때 약 15, 가리면 약 108의 가운데)
 
 wire sdi = (USE_DOUT) ? spi_dout : spi_din;
 
