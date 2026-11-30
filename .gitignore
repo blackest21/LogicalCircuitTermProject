@@ -1,0 +1,16 @@
+# 공개할 파일만 허용한다 (git add . 을 해도 나머지는 올라가지 않는다)
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/build.tcl
+!/rtl/
+!/sim/
+!/xdc/
+!/bit/
+
+# 허용한 폴더 안에서도 제외할 것
+.DS_Store
+/sim/out/
+/bit/*
+!/bit/*.bit
