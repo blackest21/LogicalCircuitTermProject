@@ -90,7 +90,7 @@ Verilog로 만든 드럼 세탁기 제어기입니다. 키패드로 코스를 �
 | 장치 | 표시 내용 |
 |---|---|
 | Text LCD | 현재 단계, 남은 시간, 안내, 경고, 오류 |
-| 8자리 7-segment | 수위(%) · 수온 · CdS 값(%) · 드럼 방향(`F`/`r`/`-`) · 속도 |
+| 8자리 7-segment | 수위(%) · 수온 · 탁도(%, CdS를 가리면 커짐) · 드럼 방향(`F`/`r`/`-`) · 속도 |
 | 1자리 7-segment | 대기 중에는 설정한 헹굼 횟수, 진행 중에는 남은 횟수, 오류 때는 `E` 깜박임 |
 | LED1~8 | 예약 · 급수 · 가열 · 세탁 · 헹굼 · 배수 · 탈수 · 문 잠김 |
 | Full Color LED1~4 | 운전 상태 · 수온 · 탁도 · 문 상태 |
@@ -335,7 +335,7 @@ else if (drain_en && !clogged) lvl <= (lvl < 8'd3) ? 8'd0 : lvl - 8'd3;
 
 ### 7. 탁도에 따라 헹굼 추가하기: [`adc_if`](rtl/adc_if.v), [`washer_ctrl`](rtl/washer_ctrl.v)
 
-`adc_if`는 50 ms마다 SPI로 값을 읽습니다. 클럭은 500 kHz, 한 프레임은 16클럭입니다. **최근 값 4개의 평균**이 기준값(`TH`, 기본 128)보다 크면 물이 탁하다고 판단합니다.
+`adc_if`는 50 ms마다 SPI로 값을 읽습니다. 클럭은 500 kHz, 한 프레임은 16클럭입니다. 보드에서는 CdS를 가리면 ADC 값이 작아져서(밝을 때 약 240, 가리면 약 147) `INVERT = 1`로 값을 뒤집습니다. 뒤집은 값은 약 15와 108이며, **최근 값 4개의 평균**이 기준값(`TH = 62`)보다 크면 물이 탁하다고 판단합니다. 주변 밝기가 달라지면 기준값을 다시 맞춰야 합니다.
 
 ```verilog
 assign rinse_tot = rinse_set + extra;
@@ -485,7 +485,7 @@ Vivado 2020.1, `KEY_MODE=0` 기준입니다.
 
 ### 보드에 올리기
 
-1. `FPGA_CLK1`을 **1 MHz**, ADC 입력을 **CdS**로 맞추고 DIP을 모두 끕니다.
+1. `FPGA_CLK1`을 **1 MHz**로 맞추고 DIP을 모두 끕니다. `KEY_MODE=0`에서는 KEYPAD/PUSH 스위치(SW4)를 **OFF**로, 소리를 쓰려면 `PIEZO ENABLE`을 **ON**으로 둡니다.
 2. Vivado에서 **Open Hardware Manager → Open target → Auto Connect → Program Device**를 선택합니다.
 3. [`board_test_top_k0.bit`](bit/board_test_top_k0.bit)를 먼저 올리고 **DIP8을 켜서** 장치를 점검합니다.
 4. 필요한 값을 고쳤다면 다시 빌드합니다. DIP을 모두 끄고 `washer_top`의 비트스트림을 올립니다. 고친 내용이 없다면 [`washer_top_k0.bit`](bit/washer_top_k0.bit)를 사용합니다.

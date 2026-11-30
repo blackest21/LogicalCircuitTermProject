@@ -17,7 +17,7 @@ wire lcd_e, lcd_rs, lcd_rw, servo, piezo, dac_csn, dac_wrn, dac_ldacn, dac_ab, s
 wire [11:0] key_w = key;           // key 포트가 inout이라 wire로 연결
 washer_top #(.CLK_HZ(1000)) dut(clk, key_w, dip, led, ar_seg, ar_com, seg, f_r, f_g, f_b,
   lcd_e, lcd_rs, lcd_rw, lcd_d, servo, step, piezo,
-  dac_d, dac_csn, dac_wrn, dac_ldacn, dac_ab, spi_cs, spi_sck, 1'b0, 1'b0);
+  dac_d, dac_csn, dac_wrn, dac_ldacn, dac_ab, spi_cs, spi_sck, 1'b0, 1'b1);   // SPI_DOUT = 1: ADC 255(밝음) -> 깨끗
 
 wire [4:0] st = dut.u_ctrl.state;
 wire [127:0] L1 = dut.line1, L2 = dut.line2;
