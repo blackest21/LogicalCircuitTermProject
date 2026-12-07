@@ -147,12 +147,12 @@ always begin
  $display("        LCD |%s|", r1);
  check(r0 == l1 && r1 == l2, "DDRAM rows == buffer");
 
- $display("[adc_if] 모델 값 147(CdS 가림) -> turb 108, 탁함");
+ $display("[adc_if] 모델 값 147(CdS 가림) -> turb 147, 탁함");
  #300000;
  $display("        raw16 = %h, turb = %0d", raw16, turb);
- check(turb == 108 && turbid == 1, "covered: ADC 147 -> turb 108 > TH 62");
+ check(turb == 147 && turbid == 1, "covered: ADC 147 < TH 193 -> dirty");
  adc_val = 8'd240; #300000;
- check(turb == 15 && turbid == 0, "bright: ADC 240 -> turb 15, clear");
+ check(turb == 240 && turbid == 0, "bright: ADC 240 >= TH 193 -> clear");
 
  if (err == 0) $display("UNITS PASS"); else $display("UNITS FAIL: %0d", err);
  $finish;
