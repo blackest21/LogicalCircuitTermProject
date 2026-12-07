@@ -8,7 +8,7 @@
 //  DIP7      : 0 = 8자리에 키·드럼 표시, 1 = ADC 원본 프레임(16진) + turb
 //  키        : 누르면 키음, 8자리 D1-D2와 1자리에 키 번호, LCD 2행에 키 번호
 //  LED1~8    : DIP 1~8 상태,  F_LED1~4 : 키 1~4를 누르고 있는 동안 빨/초/파/흰
-//  DAC       : 탁도(turb, CdS를 가리면 커짐)를 보내서 손으로 가리면 전압계 막대가 움직인다
+//  DAC       : CdS 값(turb, 가리면 작아짐)을 보내서 손으로 가리면 전압계 막대가 줄어든다
 module board_test_top(clk, key, dip, led, ar_seg, ar_com, seg, f_r, f_g, f_b,
   lcd_e, lcd_rs, lcd_rw, lcd_d, servo, step, piezo,
   dac_d, dac_csn, dac_wrn, dac_ldacn, dac_ab, spi_cs, spi_sck, spi_din, spi_dout);
