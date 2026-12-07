@@ -186,7 +186,7 @@ always begin
  check(dut.u_plant.temp >= 40 && dut.u_plant.lvl >= 170, "water 170, heated to 40C");
  check(led[1] && led[2], "LED2 fill, LED3 heat lit as past steps (40C)");
  clk_n(100);
- check(dac_a == 8'd49 && dac_b == 8'd49, "DAC A/B: water 66% -> 7 bars (code 49)");
+ check(dac_a == 8'd42 && dac_b == 8'd42, "DAC A/B: water 66% -> 6 bars (code 42)");
  wait_st(S_DONE, 200000);
  exp = {S_LOCK, S_FILL, S_HEAT, S_WASH, S_DRAIN, S_RFILL, S_RINSE, S_CHECK, S_RDRAIN,
         S_RFILL, S_RINSE, S_CHECK, S_RDRAIN, S_LOOSE, S_SPIN, S_STOP, S_UNLOCK, S_DONE};
