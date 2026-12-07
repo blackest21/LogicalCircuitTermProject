@@ -75,6 +75,7 @@ wire [3:0] rinse_tot, delay_h;
 wire [7:0] tgt, lvl, turb;
 wire [6:0] temp, rem_min;
 wire [1:0] spin_lv, temp_sel, bal_try, err_code, dir;
+wire [3:0] water_sel;
 wire [5:0] delay_m, rem_sec, stg_sec;
 wire [4:0] stg_min;
 wire [2:0] spd;
@@ -85,7 +86,7 @@ wire ev_key, ev_reject, ev_start, ev_done, ev_note;
 washer_ctrl u_ctrl(clk, rst, tick_1k, tick_1s, tick_m, key_hit, key_code,
   dlv[0], dlv[1], dlv[2], dlv[3], dlv[6], turbid, lvl, temp, ramping,
   state, resume_state, fill_en, drain_en, heat_en, drum_mode, lock,
-  course, tgt, delicate, rinse_set, rinse_tot, rinse_done, spin_lv, spin_weak, temp_sel,
+  course, tgt, delicate, water_sel, rinse_set, rinse_tot, rinse_done, spin_lv, spin_weak, temp_sel,
   delay_h, delay_m, rem_min, rem_sec, stg_min, stg_sec, bal_try, err_code,
   note_code, note_on, warn_code, add_rinse,
   ev_key, ev_reject, ev_start, ev_done, ev_note);
@@ -103,7 +104,7 @@ adc_if u_adc(clk, rst, tick_1k, dlv[5], spi_cs, spi_sck, spi_din, spi_dout, turb
 
 // 표시부
 wire [127:0] line1, line2;
-lcd_fmt u_lfmt(state, resume_state, course, rinse_tot, rinse_done, spin_lv, spin_weak, temp_sel,
+lcd_fmt u_lfmt(state, resume_state, course, tgt, rinse_tot, rinse_done, spin_lv, spin_weak, temp_sel,
   delay_h, delay_m, rem_min, rem_sec, stg_min, stg_sec, bal_try, err_code,
   note_code, note_on, warn_code, alt2s, lvl, temp, turb, turbid, add_rinse, line1, line2);
 lcd_drv #(.CLK_HZ(CLK_HZ)) u_ldrv(clk, rst, line1, line2, lcd_e, lcd_rs, lcd_rw, lcd_d);
@@ -113,6 +114,6 @@ wire [7:0] dps;
 seg_fmt u_sfmt(state, dlv[3], lvl, temp, turb, raw16, dir, spd, rinse_tot, rinse_done, blink, chars, dps, seg);
 seg8_scan u_scan(clk, rst, tick_1k, chars, dps, ar_seg, ar_com);
 
-led_status u_led(state, resume_state, lock, (warn_code != W_NONE), (temp_sel == 2'd0), (course == 3'd4), lvl, temp, turbid, blink, led, f_r, f_g, f_b);
+led_status u_led(state, resume_state, lock, (warn_code != W_NONE), (temp_sel == 2'd0), (course == C_SPIN), lvl, temp, turbid, blink, led, f_r, f_g, f_b);
 
 endmodule

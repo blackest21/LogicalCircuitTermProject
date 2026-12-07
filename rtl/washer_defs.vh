@@ -10,6 +10,9 @@ localparam S_IDLE   = 5'd0,  S_DELAY  = 5'd1,  S_LOCK   = 5'd2,
            S_UNLOCK = 5'd15, S_DONE   = 5'd16, S_PAUSE  = 5'd17,
            S_ERR    = 5'd18, S_CANCEL = 5'd19;
 
+// 코스
+localparam C_STD = 3'd0, C_QUICK = 3'd1, C_WOOL = 3'd2, C_SPIN = 3'd3;
+
 // 드럼 모드
 localparam D_STOP = 3'd0, D_LOOSE = 3'd1, D_WASH = 3'd2,
            D_DELI = 3'd3, D_SPIN  = 3'd4, D_BAL  = 3'd5;

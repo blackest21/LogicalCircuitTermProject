@@ -2,7 +2,7 @@
 # Verilog는 넘치는 앞 글자를 말없이 잘라 버리고(0x00 검사로도 못 잡음), 모자라면 0x00을 채운다.
 # 사용: python3 sim/lcd_width_check.py rtl/lcd_fmt.v      (문구를 고친 뒤 꼭 돌린다)
 import re, sys
-W = {'LV':16,'TP':16,'TB':16,'DH':16,'DM':16,'STG':40,'REM':40,'RN':8,'RT':8,'SL':8,'BT':8,
+W = {'LV':24,'WT':24,'TP':16,'TB':16,'DH':16,'DM':16,'STG':40,'REM':40,'RN':8,'RT':8,'SL':8,'BT':8,
      'cname':72,'ttext':24,'sname':48,'TOTAL':128,'help_t':128,'note_t':128,'warn_t':128,'base2':128,
      'spin_lv':2,'bal_try':2}
 
