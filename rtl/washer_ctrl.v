@@ -1,9 +1,9 @@
 // 주 제어기: 무어 FSM(상태 레지스터 / 다음 상태 / 출력) + 설정·카운터 레지스터
-// 키: 1~4,9 코스, 5 헹굼, 6 탈수, 7 수온, 8 예약, 10 '*' 일시정지, 11 '0' 취소/초기화, 12 '#' 시작
+// 키: 1~4 코스(표준·쾌속·울·탈수만), 5 물 높이, 6 수온, 7 헹굼, 8 탈수, 9 예약, 10 '*' 일시정지, 11 '0' 취소/초기화, 12 '#' 시작
 module washer_ctrl(clk, rst, tick_1k, tick_1s, tick_m, key_hit, key_code,
   door, no_supply, clogged, unbal, child, turbid, lvl, temp, ramping,
   state, resume_state, fill_en, drain_en, heat_en, drum_mode, lock,
-  course, tgt, delicate, rinse_set, rinse_tot, rinse_done, spin_lv, spin_weak, temp_sel,
+  course, tgt, delicate, water_sel, rinse_set, rinse_tot, rinse_done, spin_lv, spin_weak, temp_sel,
   delay_h, delay_m, rem_min, rem_sec, stg_min, stg_sec, bal_try, err_code,
   note_code, note_on, warn_code, add_rinse,
   ev_key, ev_reject, ev_start, ev_done, ev_note);
@@ -21,8 +21,9 @@ output reg [4:0] resume_state;
 output reg fill_en, drain_en, heat_en, lock;
 output reg [2:0] drum_mode;
 output reg [2:0] course;
-output [7:0] tgt;
+output reg [7:0] tgt;
 output delicate;
+output reg [3:0] water_sel;   // 물 높이 / 10 (1~10 = 10~100%)
 output reg [2:0] rinse_set, rinse_done;
 output [3:0] rinse_tot;
 output reg [1:0] spin_lv, temp_sel;
@@ -59,15 +60,30 @@ reg [2:0] warn_prev;
 
 // ---------------- 코스 표 ----------------
 wire [1:0] temp_def_c, spin_def_c, temp_def_n, spin_def_n;
-wire [2:0] rinse_def_c, rinse_def_n, fd_m, fd_n;
+wire [2:0] rinse_def_c, rinse_def_n;
+wire [3:0] water_def_c, water_def_n;
 wire [4:0] wash_m, wash_n;
-wire [7:0] tgt_n;
 wire deli_n;
-wire [2:0] key_course = (key_code == 4'd2) ? 3'd1 : (key_code == 4'd3) ? 3'd2 :
-                        (key_code == 4'd4) ? 3'd3 : (key_code == 4'd9) ? 3'd4 : 3'd0;
+wire [2:0] key_course = (key_code == 4'd2) ? C_QUICK : (key_code == 4'd3) ? C_WOOL :
+                        (key_code == 4'd4) ? C_SPIN : C_STD;
 
-course_rom u_cur(course, tgt, temp_def_c, wash_m, rinse_def_c, spin_def_c, fd_m, delicate);
-course_rom u_new(key_course, tgt_n, temp_def_n, wash_n, rinse_def_n, spin_def_n, fd_n, deli_n);
+course_rom u_cur(course, temp_def_c, wash_m, rinse_def_c, spin_def_c, water_def_c, delicate);
+course_rom u_new(key_course, temp_def_n, wash_n, rinse_def_n, spin_def_n, water_def_n, deli_n);
+
+// 물 높이(10% 단위) -> 목표 수위(0~255)와 급수+배수 1회 예상 분(남은 시간 추정용)
+// 목표 수위는 화면 %(x*201>>9)가 정확히 10, 20, ..., 100이 되는 가장 작은 값
+reg [2:0] fd_m;
+always @(*) begin
+ if (course == C_SPIN) begin tgt = 8'd0; fd_m = 3'd1; end
+ else begin
+  case (water_sel)
+   4'd1: tgt = 8'd26;   4'd2: tgt = 8'd51;   4'd3: tgt = 8'd77;   4'd4: tgt = 8'd102;
+   4'd5: tgt = 8'd128;  4'd6: tgt = 8'd153;  4'd7: tgt = 8'd179;  4'd8: tgt = 8'd204;
+   4'd9: tgt = 8'd230;  default: tgt = 8'd255;
+  endcase
+  fd_m = (water_sel <= 4'd3) ? 3'd2 : (water_sel <= 4'd6) ? 3'd3 : (water_sel <= 4'd8) ? 3'd4 : 3'd5;
+ end
+end
 
 reg [6:0] ttemp;     // 설정 수온
 reg [2:0] heat_m;    // 가열 예상 분
@@ -123,7 +139,7 @@ always @(*) begin
      if (door) begin rej = 1; rej_note = N_DOOR; end
      else begin acc = 1; next_state = (delay_h != 0) ? S_DELAY : S_LOCK; end
     end
-    else if (k_pause || (course == 3'd4 && (key_code == 4'd5 || key_code == 4'd6 || key_code == 4'd7))) rej = 1;
+    else if (k_pause || (course == C_SPIN && key_code >= 4'd5 && key_code <= 4'd8)) rej = 1;   // 탈수만: 물·수온·헹굼·탈수 세기 고정
     else acc = 1;
    end
   S_DELAY:
@@ -139,7 +155,7 @@ always @(*) begin
    end
    else begin
     if (kh) rej = 1;
-    if (wait_ms >= MS_LOCK) next_state = (resuming) ? resume_state : (course == 3'd4) ? S_DRAIN : S_FILL;
+    if (wait_ms >= MS_LOCK) next_state = (resuming) ? resume_state : (course == C_SPIN) ? S_DRAIN : S_FILL;
    end
   S_PAUSE:
    if (door && lvl != 0) next_state = S_ERR;
@@ -253,19 +269,20 @@ end
 // 설정 레지스터(대기 상태에서 키로 바꾼다) + 예약 카운트다운
 always @(posedge clk or posedge rst) begin
  if (rst) begin
-  course <= 3'd0; rinse_set <= 3'd2; spin_lv <= 2'd3; temp_sel <= 2'd2;
+  course <= C_STD; water_sel <= 4'd7; rinse_set <= 3'd2; spin_lv <= 2'd3; temp_sel <= 2'd2;
   delay_h <= 0; delay_m <= 0; dly_s <= 0;
  end
  else if (state == S_IDLE && acc) begin
   case (key_code)
-   4'd1, 4'd2, 4'd3, 4'd4, 4'd9, 4'd11: begin
-    course <= key_course; rinse_set <= rinse_def_n; spin_lv <= spin_def_n; temp_sel <= temp_def_n;
+   4'd1, 4'd2, 4'd3, 4'd4, 4'd11: begin
+    course <= key_course; water_sel <= water_def_n; rinse_set <= rinse_def_n; spin_lv <= spin_def_n; temp_sel <= temp_def_n;
     if (key_code == 4'd11) delay_h <= 0;
    end
-   4'd5:  rinse_set <= (rinse_set >= 3'd5) ? 3'd1 : rinse_set + 3'd1;
-   4'd6:  spin_lv <= spin_lv + 2'd1;
-   4'd7:  temp_sel <= temp_sel + 2'd1;
-   4'd8:  delay_h <= (delay_h >= 4'd12) ? 4'd0 : delay_h + 4'd1;
+   4'd5:  water_sel <= (water_sel >= 4'd10) ? 4'd1 : water_sel + 4'd1;   // 10 -> 20 -> ... -> 100 -> 10%
+   4'd6:  temp_sel <= temp_sel + 2'd1;
+   4'd7:  rinse_set <= (rinse_set >= 3'd5) ? 3'd1 : rinse_set + 3'd1;
+   4'd8:  spin_lv <= spin_lv + 2'd1;
+   4'd9:  delay_h <= (delay_h >= 4'd12) ? 4'd0 : delay_h + 4'd1;
    4'd12: begin delay_m <= 0; dly_s <= 0; end
    default: ;
   endcase

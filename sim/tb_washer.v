@@ -175,18 +175,18 @@ always begin
  $display("\n=== S1 표준 코스 정상 동작");
  power_on(7'b001_0000);
  press(1);
- check(dut.u_ctrl.course == 0 && dut.u_ctrl.rinse_set == 2 && dut.u_ctrl.spin_lv == 3 && dut.u_ctrl.temp_sel == 2,
-       "standard defaults: rinse 2, spin strong, 40C");
- check(L1 == "READY  STANDARD " && L2 == "RINSE2 SPIN3 40C", "IDLE LCD text");
+ check(dut.u_ctrl.course == 0 && dut.u_ctrl.water_sel == 7 && dut.u_ctrl.rinse_set == 2 && dut.u_ctrl.spin_lv == 3 && dut.u_ctrl.temp_sel == 2,
+       "standard defaults: water 70%, rinse 2, spin strong, 40C");
+ check(L1 == "READY  STANDARD " && L2 == "W 70% R2 S3  40C", "IDLE LCD text");
  tlen = 0;
  press(12);
  check(dut.u_ctrl.rem_min == 42, "estimated total 42 min");
  wait_st(S_WASH, 20000);
  check(dut.u_ctrl.stg_min == 12 && dut.u_ctrl.stg_sec == 0 && dut.u_ctrl.lock == 1, "WASH stage 12:00, door locked");
- check(dut.u_plant.temp >= 40 && dut.u_plant.lvl >= 170, "water 170, heated to 40C");
+ check(dut.u_plant.temp >= 40 && dut.u_plant.lvl >= 179, "water 179 (70%), heated to 40C");
  check(led[1] && led[2], "LED2 fill, LED3 heat lit as past steps (40C)");
  clk_n(100);
- check(dac_a == 8'd42 && dac_b == 8'd42, "DAC A/B: water 66% -> 6 bars (code 42)");
+ check(dac_a == 8'd49 && dac_b == 8'd49, "DAC A/B: water 70% -> 7 bars (code 49)");
  wait_st(S_DONE, 200000);
  exp = {S_LOCK, S_FILL, S_HEAT, S_WASH, S_DRAIN, S_RFILL, S_RINSE, S_CHECK, S_RDRAIN,
         S_RFILL, S_RINSE, S_CHECK, S_RDRAIN, S_LOOSE, S_SPIN, S_STOP, S_UNLOCK, S_DONE};
@@ -203,7 +203,7 @@ always begin
  press(12); clk_n(5);
  check(st == S_IDLE && dut.u_ctrl.note_code == N_DOOR && L2 == "!CLOSE THE DOOR ", "stays IDLE, !CLOSE THE DOOR");
  clk_n(2100);
- check(L2 == "RINSE2 SPIN3 40C", "note disappears after 2 s");
+ check(L2 == "W 70% R2 S3  40C", "note disappears after 2 s");
 
  // ---------------------------------------------------------------- S3
  $display("\n=== S3 헹굼 급수 중 급수 차단 E1 -> 원인 해결 -> 이어서");
@@ -327,7 +327,7 @@ always begin
  // ---------------------------------------------------------------- S8
  $display("\n=== S8 예약 2시간 -> 카운트다운 -> 자동 시작");
  power_on(7'b001_0000);
- press(2); press(8); press(8);
+ press(2); press(9); press(9);
  check(L1 == "RSV02H QUICK    ", "IDLE shows reservation 2 h");
  tlen = 0; press(12);
  check(st == S_DELAY, "DELAY");
@@ -364,11 +364,11 @@ always begin
  // ---------------------------------------------------------------- S10
  $display("\n=== S10 탈수만 코스");
  power_on(7'b001_0000);
- press(9);
- check(L1 == "READY  SPIN ONLY", "IDLE SPIN ONLY");
+ press(4);
+ check(L1 == "READY  SPIN ONLY" && L2 == "W --% R0 S3  CLD", "IDLE SPIN ONLY, no water");
  press(5); clk_n(2);
- check(L2 == "!KEY NOT ALLOWED", "rinse key rejected in spin-only");
- clk_n(2100); press(6); clk_n(2);
+ check(L2 == "!KEY NOT ALLOWED", "water key rejected in spin-only");
+ clk_n(2100); press(8); clk_n(2);
  check(L2 == "!KEY NOT ALLOWED" && dut.u_ctrl.spin_lv == 2'd3, "spin key rejected in spin-only");
  tlen = 0; press(12);
  check(dut.u_ctrl.rem_min == 8, "estimate 8 min");
@@ -397,23 +397,31 @@ always begin
  // ---------------------------------------------------------------- S12
  $display("\n=== S12 예약 대기 중 취소");
  power_on(7'b001_0000);
- press(8); tlen = 0; press(12);
+ press(9); tlen = 0; press(12);
  clk_n(100); press(11);
  exp = {S_DELAY, S_IDLE};
  expect_trace(2, "S12 DELAY -> IDLE");
 
 
  // ---------------------------------------------------------------- S13
- $display("\n=== S13 이불 코스 + 옵션 변경(60C, 헹굼 4, 탈수 강) -> 예상 시간, 가열 시간");
+ $display("\n=== S13 표준 + 옵션 변경(물 100%, 60C, 헹굼 4) -> 예상 시간, 가열 시간, 100% 표시");
  power_on(7'b001_0000);
- press(4); press(7); press(5); press(6);
- check(L2 == "RINSE4 SPIN3 60C", "options: rinse 4, spin 3, 60C");
+ press(2);
+ check(dut.u_ctrl.water_sel == 5 && dut.u_ctrl.tgt == 128 && L2 == "W 50% R1 S2  CLD", "quick default water 50% (128)");
+ press(5);
+ check(dut.u_ctrl.water_sel == 6 && dut.u_ctrl.tgt == 153, "water key: 50 -> 60% (153)");
+ press(5); press(5); press(5); press(5); press(5);
+ check(dut.u_ctrl.water_sel == 1 && dut.u_ctrl.tgt == 26 && L2 == "W 10% R1 S2  CLD", "water key wraps 100 -> 10% (26)");
+ press(1); press(5); press(5); press(5); press(6); press(7); press(7);
+ check(L2 == "W100% R4 S3  60C" && dut.u_ctrl.tgt == 255, "options: water 100%, rinse 4, spin 3, 60C");
  press(12);
- check(dut.u_ctrl.rem_min == 68, "estimate 15+5+5x5+4x4+7 = 68 min");
+ check(dut.u_ctrl.rem_min == 65, "estimate 12+5+5x5+4x4+7 = 65 min");
  wait_st(S_HEAT, 20000);
  check(dut.u_ctrl.stg_min == 4 && dut.u_ctrl.stg_sec == 30, "HEAT 15->60C estimate 04:30");
  wait_st(S_WASH, 20000);
- check(dut.u_plant.temp >= 60 && dut.u_plant.lvl >= 230, "bedding: water 230, 60C");
+ check(dut.u_plant.temp >= 60 && dut.u_plant.lvl == 255, "water 255 (100%), 60C");
+ clk_n(100);
+ check(dac_a == 8'd69 && dut.u_sfmt.chars[39:30] == {5'd15, 5'd19}, "100%: 10 bars (code 69), 7-seg FU");
  press(11); wait_st(S_IDLE, 20000);
 
  // ---------------------------------------------------------------- S14
@@ -470,7 +478,7 @@ always begin
  // ---------------------------------------------------------------- S18
  $display("\n=== S18 대기 중 '*' 거부, '0' 설정 초기화(예약도 지움)");
  power_on(7'b001_0000);
- press(4); press(8);
+ press(2); press(9);
  press(10); clk_n(2);
  check(st == S_IDLE && L2 == "!KEY NOT ALLOWED", "'*' in IDLE rejected");
  press(11);
