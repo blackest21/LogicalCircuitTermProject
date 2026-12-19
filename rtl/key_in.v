@@ -16,9 +16,9 @@ output [11:0] o;
 parameter KEY_MODE = 0;   // 0 개별 핀, 1 행렬 스캔
 parameter ACT = 1;        // 행렬: 구동 레벨 = 눌림 레벨 (개별 키가 "누르면 1"이라 1로 둠)
 
-reg [1:0] row;
-reg [11:0] m;
-reg [2:0] cs0, cs1;
+reg [1:0] row;                              // 지금 읽는 행(0~3)
+reg [11:0] m;                               // 행렬로 읽은 키 12개
+reg [2:0] cs0, cs1;                         // 열 입력 동기화용
 
 wire [2:0] col = {pin[9], pin[10], pin[11]};   // {c02, c01, c00}
 wire [2:0] hit = (ACT) ? cs1 : ~cs1;          // hit[c] = 지금 행의 c열 키가 눌림
@@ -31,12 +31,12 @@ end
 always @(posedge clk or posedge rst) begin
  if (rst) begin row <= 0; m <= 0; end
  else if (tick_1k) begin
-  m[row*3 +: 3] <= hit;
-  row <= row + 1;
+  m[row*3 +: 3] <= hit;                     // 지금 행의 키 3개를 저장
+  row <= row + 1;                           // 1 ms마다 다음 행으로
  end
 end
 
-assign raw = (KEY_MODE) ? m : pin;
+assign raw = (KEY_MODE) ? m : pin;          // 행렬 방식이면 읽은 값, 아니면 핀을 그대로
 assign oe  = (KEY_MODE) ? (12'b0001_0000_0000 >> row) : 12'b0;   // r00 = pin[8] ... r03 = pin[5]
 assign o   = (ACT) ? 12'hfff : 12'h000;
 

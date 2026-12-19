@@ -7,7 +7,7 @@ output [7:0] seg;
 
 reg [6:0] p;   // a b c d e f g
 always @(*) begin
- case (ch)
+ case (ch)                                  // 7비트는 왼쪽부터 a b c d e f g 획. 1이면 켜짐
   5'd0:  p = 7'b1111110;
   5'd1:  p = 7'b0110000;
   5'd2:  p = 7'b1101101;
@@ -31,6 +31,6 @@ always @(*) begin
  endcase
 end
 
-assign seg = {p, dp};
+assign seg = {p, dp};                       // 마지막 비트는 소수점
 
 endmodule

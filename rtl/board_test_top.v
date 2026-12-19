@@ -33,7 +33,7 @@ parameter KEY_MODE = 0;    // 0 개별 핀, 1 행렬 스캔 (washer_top과 같�
 
 reg [1:0] rs;
 always @(posedge clk or negedge dip[7]) begin
- if (!dip[7]) rs <= 2'b11;
+ if (!dip[7]) rs <= 2'b11;                  // DIP8을 내리면 바로 리셋
  else rs <= {rs[0], 1'b0};
 end
 wire rst = rs[1];
@@ -64,7 +64,7 @@ endgenerate
 wire [3:0] key_code;
 wire key_hit;
 key_enc u_kenc(kp, key_code, key_hit);
-reg [3:0] last_key;
+reg [3:0] last_key;                         // 마지막에 누른 키 번호
 always @(posedge clk or posedge rst) begin
  if (rst) last_key <= 0;
  else if (key_hit) last_key <= key_code;
@@ -74,37 +74,37 @@ end
 wire [1:0] dir;
 wire [2:0] spd;
 wire ramping;
-drum_drv #(.CLK_HZ(CLK_HZ)) u_drum(clk, rst, tick_1k, dlv[2:0], dlv[4:3], 1'b0, step, dir, spd, ramping);
-lock_drv #(.CLK_HZ(CLK_HZ)) u_lock(clk, rst, dlv[5], servo);
-buzzer   #(.CLK_HZ(CLK_HZ)) u_buz(clk, rst, tick_1k, key_hit, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, piezo);
+drum_drv #(.CLK_HZ(CLK_HZ)) u_drum(clk, rst, tick_1k, dlv[2:0], dlv[4:3], 1'b0, step, dir, spd, ramping);  // DIP1~3 동작 종류, DIP4~5 탈수 세기
+lock_drv #(.CLK_HZ(CLK_HZ)) u_lock(clk, rst, dlv[5], servo);  // DIP6: 잠김 / 풀림
+buzzer   #(.CLK_HZ(CLK_HZ)) u_buz(clk, rst, tick_1k, key_hit, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, piezo);  // 키를 누르면 키음만 낸다
 
 // ADC -> DAC
 wire [7:0] turb;
 wire turbid;
 wire [15:0] raw16;
 adc_if u_adc(clk, rst, tick_1k, 1'b0, spi_cs, spi_sck, spi_din, spi_dout, turb, turbid, raw16);
-dac_if u_dac(clk, rst, tick_1k, turb, dac_d, dac_csn, dac_wrn, dac_ldacn, dac_ab);
+dac_if u_dac(clk, rst, tick_1k, turb, dac_d, dac_csn, dac_wrn, dac_ldacn, dac_ab);  // 수위 대신 CdS 값을 막대로 보인다
 
 // 7-segment
 wire [11:0] b_k, b_t;
 bin2bcd u_bk({4'd0, last_key}, b_k);
 bin2bcd u_bt(turb, b_t);
-wire [4:0] dch = (dir == 2'd1) ? 5'd15 : (dir == 2'd2) ? 5'd16 : 5'd17;
+wire [4:0] dch = (dir == 2'd1) ? 5'd15 : (dir == 2'd2) ? 5'd16 : 5'd17;  // F 정회전, r 역회전, - 정지
 wire [39:0] v_key = {1'b0, b_k[7:4], 1'b0, b_k[3:0], 5'd18, 5'd18, 5'd18, 5'd18, dch, 2'b00, spd};
 wire [39:0] v_adc = {1'b0, raw16[15:12], 1'b0, raw16[11:8], 1'b0, raw16[7:4], 1'b0, raw16[3:0],
                      5'd18, 1'b0, b_t[11:8], 1'b0, b_t[7:4], 1'b0, b_t[3:0]};
-seg8_scan u_scan(clk, rst, tick_1k, (dlv[6]) ? v_adc : v_key, 8'b0000_0000, ar_seg, ar_com);
+seg8_scan u_scan(clk, rst, tick_1k, (dlv[6]) ? v_adc : v_key, 8'b0000_0000, ar_seg, ar_com);  // DIP7: ADC 화면 / 키 화면
 seg_dec u_one({1'b0, last_key}, 1'b0, seg);
 
 // LCD
-wire [127:0] line1 = {"BOARD TEST ADC", 4'h3, b_t[7:4], 4'h3, b_t[3:0]};
-wire [127:0] line2 = {"KEY ", 4'h3, b_k[7:4], 4'h3, b_k[3:0], " SPD", 5'b00110, spd, " DIR", 6'b001100, dir};
+wire [127:0] line1 = {"BOARD TEST ADC", 4'h3, b_t[7:4], 4'h3, b_t[3:0]};  // 1행: CdS 값
+wire [127:0] line2 = {"KEY ", 4'h3, b_k[7:4], 4'h3, b_k[3:0], " SPD", 5'b00110, spd, " DIR", 6'b001100, dir};  // 2행: 키 번호, 속도, 방향
 lcd_drv #(.CLK_HZ(CLK_HZ)) u_ldrv(clk, rst, line1, line2, lcd_e, lcd_rs, lcd_rw, lcd_d);
 
 // LED
-assign led = {1'b1, dlv};
-assign f_r = {klv[3], 2'b00, klv[0]};
-assign f_g = {klv[3], 1'b0, klv[1], 1'b0};
-assign f_b = {klv[3], klv[2], 2'b00};
+assign led = {1'b1, dlv};                   // LED1~7은 DIP 상태, LED8은 항상 켜짐
+assign f_r = {klv[3], 2'b00, klv[0]};       // 키 1번과 4번: 빨강
+assign f_g = {klv[3], 1'b0, klv[1], 1'b0};  // 키 2번과 4번: 초록
+assign f_b = {klv[3], klv[2], 2'b00};       // 키 3번과 4번: 파랑(4번은 흰색)
 
 endmodule

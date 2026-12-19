@@ -12,10 +12,10 @@ output reg delicate;          // 섬세 드럼 패턴
 
 always @(*) begin
  case (course)
-  3'd0: begin temp_def = 2'd2; wash_m = 5'd12; rinse_def = 3'd2; spin_def = 2'd3; water_def = 4'd7; delicate = 0; end
-  3'd1: begin temp_def = 2'd0; wash_m = 5'd5;  rinse_def = 3'd1; spin_def = 2'd2; water_def = 4'd5; delicate = 0; end
-  3'd2: begin temp_def = 2'd1; wash_m = 5'd8;  rinse_def = 3'd2; spin_def = 2'd1; water_def = 4'd7; delicate = 1; end
-  default: begin temp_def = 2'd0; wash_m = 5'd0; rinse_def = 3'd0; spin_def = 2'd3; water_def = 4'd0; delicate = 0; end
+  3'd0: begin temp_def = 2'd2; wash_m = 5'd12; rinse_def = 3'd2; spin_def = 2'd3; water_def = 4'd7; delicate = 0; end  // 표준: 40도, 세탁 12분, 헹굼 2회, 탈수 강, 물 70%
+  3'd1: begin temp_def = 2'd0; wash_m = 5'd5;  rinse_def = 3'd1; spin_def = 2'd2; water_def = 4'd5; delicate = 0; end  // 쾌속: 냉수, 세탁 5분, 헹굼 1회, 탈수 중, 물 50%
+  3'd2: begin temp_def = 2'd1; wash_m = 5'd8;  rinse_def = 3'd2; spin_def = 2'd1; water_def = 4'd7; delicate = 1; end  // 울·섬세: 30도, 세탁 8분, 헹굼 2회, 탈수 약, 물 70%
+  default: begin temp_def = 2'd0; wash_m = 5'd0; rinse_def = 3'd0; spin_def = 2'd3; water_def = 4'd0; delicate = 0; end  // 탈수만: 물과 헹굼 없음, 탈수 강
  endcase
 end
 
